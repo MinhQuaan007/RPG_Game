@@ -1,0 +1,1 @@
+# Chứa các lớp liên quan đến chỉ số, kỹ năng và trạng thái

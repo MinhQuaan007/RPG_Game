@@ -1,0 +1,1 @@
+# Chứa các lớp liên quan đến vật phẩm và túi đồ
