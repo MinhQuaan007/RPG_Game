@@ -11,7 +11,7 @@ Trò chơi nhập vai chiến đấu theo lượt phong cách leo tháp (*roguel
 * **Tấn công (`ATK`):** Sát thương cơ bản dùng để tính toán đòn đánh và kỹ năng.
 * **Tốc độ đánh (`ATK Speed`):** Quyết định thứ tự hành động trong mỗi lượt.
 * **Phòng thủ (`DEF`):** Giảm lượng sát thương nhận vào.
-* **Miễn hiệu ứng (`Status Resist`):** Tỉ lệ kháng lại các hiệu ứng bất lợi (từ `0%` đến `100%`).
+* **Kháng hiệu ứng (`Status Resist`):** Tỉ lệ kháng lại các hiệu ứng bất lợi (từ `0%` đến `100%`).
 
 ### Cơ chế Kỹ năng & Thanh nộ
 * **Kỹ năng chủ động (2 Skill):** Mỗi nhân vật sở hữu 2 kỹ năng riêng biệt; mỗi kỹ năng có thời gian hồi chiêu (`Cooldown`) tính theo số lượt.
@@ -21,9 +21,9 @@ Trò chơi nhập vai chiến đấu theo lượt phong cách leo tháp (*roguel
 
 | Kiểu đánh | Sát thương | Tốc độ (`ATK Speed`) | Nộ hồi thêm | Hiệu ứng đặc biệt |
 | :--- | :---: | :---: | :---: | :--- |
-| **Công phá (Buster)** | `~150% ATK` | `1.0x` | `+0%` | Chuyên dồn sát thương đơn mục tiêu |
-| **Kỹ thuật (Art)** | `~100% ATK` | `1.0x` | `+20%` | Ưu tiên tích thanh nộ nhanh |
-| **Tốc độ (Quick)** | `~80% ATK` | `2.0x` | `+5%` | `20%` tỉ lệ chí mạng (`x2 DMG`), ưu tiên đánh trước |
+| **Công phá** | `~150% ATK` | `1.0x` | `+0%` | Chuyên dồn sát thương đơn mục tiêu |
+| **Kỹ thuật** | `~100% ATK` | `1.0x` | `+20%` | Ưu tiên tích thanh nộ nhanh |
+| **Tốc độ** | `~80% ATK` | `2.0x` | `+5%` | `20%` tỉ lệ chí mạng (`x2 DMG`) |
 
 ---
 
@@ -40,7 +40,7 @@ Trò chơi nhập vai chiến đấu theo lượt phong cách leo tháp (*roguel
 
 ### Thông tin hiển thị & Boss
 * Hiển thị công khai lượng máu (`HP`) và chỉ số tốc độ (`ATK Speed`) của từng quái trên sân.
-* **Boss tầng:** Sở hữu kỹ năng tối thượng (**Ultimate**) kích hoạt theo chu kỳ hồi chiêu và miễn nhiễm hoặc có kháng hiệu ứng khống chế cao.
+* **Boss tầng:** Sở hữu kỹ năng tối thượng (**Ultimate**) kích hoạt theo chu kỳ (người chơi có thể biết khi nào).
 
 ---
 
@@ -62,7 +62,7 @@ Trò chơi nhập vai chiến đấu theo lượt phong cách leo tháp (*roguel
    * **Bước 3 — Thực thi theo thứ tự tốc độ:** Toàn bộ hành động được sắp xếp giảm dần theo chỉ số `ATK Speed`. Nếu đối tượng bị **Choáng** hoặc bị **hạ gục** trước khi đến lượt thì hành động của đối tượng đó bị bỏ qua.
 4. **Phần thưởng sau trận:**
    * **Quái thường:** Có tỉ lệ rớt ngẫu nhiên 1 vật phẩm hoặc 1 trang bị.
-   * **Boss:** `100%` rớt nhiều trang bị và thuốc.
+   * **Boss:** `100%` rớt nhiều trang bị và vật phẩm.
 
 ### Cơ chế Leo tháp & Game Over
 * **Quy mô tháp:** Tổng cộng **40 tầng** (cứ sau **7 tầng thường** sẽ gặp **1 tầng Boss** tại các mốc tầng `8, 16, 24, 32, 40` — tổng cộng **5 Boss**).
