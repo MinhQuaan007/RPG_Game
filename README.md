@@ -2,7 +2,7 @@
 
 
 # Quái:
-* Phân loại:
+## Phân loại:
 - Tấn công: chỉ tấn công (có thể AOE)
 - Phòng thủ: có hồi máu, có tạo giáp (bản thân hoặc quái khác), có hút DMG (ép người chơi phải target vào nó)
 - Debuff: độc, choáng, giảm hồi máu, câm lặng
