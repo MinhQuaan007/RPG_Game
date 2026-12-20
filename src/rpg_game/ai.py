@@ -1,1 +1,1 @@
-# Chứa các lớp hành vi của AI
+# Chứa các lớp hành vi AI của quái vật
