@@ -197,7 +197,14 @@ class Hero(Entity):
 
 
 class Warrior(Hero):
-    pass
+    def skill_1(self):
+        return 10
+
+    def skill_2(self):
+        return 20
+
+    def ultimate_skill(self):
+        return 30
 
 class Mage(Hero):
     pass
