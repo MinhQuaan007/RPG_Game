@@ -34,15 +34,66 @@ class AIStrategy(Protocol):
     def name(self) -> str:
         ...
 
-    def choose_action(self, subject: Entity, allies: Sequence[Entity], enemies: Sequence[Entity], rng: random.Random) -> AIDecision:
+    def choose_action(
+            self, 
+            subject: Entity,
+            allies: Sequence[Entity], 
+            enemies: Sequence[Entity], 
+            rng: random.Random) -> AIDecision:
         ...
 
 
 class AggressiveAI:
-    pass
+    def __init__(self, aoe_chance: float = 0.0, focus_low_hp_chance: float = 0.0) -> None:
+        if not (0.0 <= aoe_chance <= 1.0):
+            raise ValueError("AOE chance value is not valid.") 
+        self._aoe_chance = aoe_chance
 
+        if not (0.0 <= focus_low_hp_chance <= 1.0):
+                    raise ValueError("Focus low hp chance value is not valid.") 
+        self._focus_low_hp_chance = focus_low_hp_chance
 
-class DefenseAI:
+    @property
+    def name(self) -> str:
+        return "Aggressive"
+
+    def __repr__(self) -> str:
+        return f"AgressiveAI(aoe_chance={self._aoe_chance}, focus_low_hp_chance={self._focus_low_hp_chance})"
+
+    def choose_action(
+            self, 
+            subject: Entity, 
+            allies: Sequence[Entity], 
+            enemies: Sequence[Entity], 
+            rng: random.Random) -> AIDecision:
+
+        available_targets: list[Entity] = []
+        for enemy in enemies:
+            if enemy.is_alive:
+                available_targets.append(enemy)
+
+        if not available_targets:
+            raise ValueError("Nothing for AI to target.")
+
+        if len(available_targets) >= 2 and rng.random() < self._aoe_chance:
+            targets_names = ", ".join(target.name for target in available_targets)
+            description = f"{subject.name} performs an AOE attack on {targets_names}"
+            return AIDecision(action_type=ActionType.AOE_ATTACK, 
+                              targets=tuple(available_targets), 
+                              description=description)
+
+        if rng.random() < self._focus_low_hp_chance:
+            target = min(available_targets, key=lambda target: target.hp)
+        else:
+            target = rng.choice(available_targets)
+
+        description = f"{subject.name} attacks {target.name}"
+        return AIDecision(action_type=ActionType.ATTACK,
+                          targets=(target,),
+                          description=description)
+            
+
+class DefensiveAI:
     pass
 
 
