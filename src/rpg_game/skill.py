@@ -1,6 +1,11 @@
-# Chứa các lớp liên quan đến chỉ số, kỹ năng và trạng thái
+# Chứa các lớp liên quan đến chỉ số, khả năng và trạng thái
+import random
 from abc import ABC, abstractmethod
-from src.rpg_game.character import Entity, Hero
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from rpg_game.character import Entity
+
 class StatusEffect(ABC):
     """
     @abstractmethod
@@ -111,6 +116,89 @@ class StatModifyEffect(StatusEffect):
 
     def apply_turn(self, target):
         return super().apply_turn(target)
+
+
+class Ability(ABC):
+    """
+    @abstractclass
+    Chứa các thông tin về khả năng (nội tại) của mỗi lớp nhân vật VD: Bay, Hồi máu mỗi lượt,...
+    Mỗi lớp nhân vặt sẽ có mặc định 1 khả năng, và mỗi khi đánh xong 1 tầng Boss, người chơi có thể chọn tùy ý
+    1 nhân vật để mở thêm 1 ô kĩ năng (nội tại). Giới hạn nội tại của nhân vật là 2.
+    """
+    def __init__(self, name: str = "", description: str = "") -> None:
+        self._name = name
+        self._description = description
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def description(self) -> str:
+        """Trả về mô tả ngắn của khả năng (nội tại)."""
+        return self._description
+
+    def on_turn_end(self, owner: Entity) -> str:
+        """Xử lý tác động của nội tại vào cuối mỗi lượt; trả về chuỗi log."""
+        return ""
+
+    def modify_incoming_damage(self, owner: Entity, attacker: Entity, damage: int) -> tuple[int, str]:
+        """Điều chỉnh sát thương nhận vào; trả về (sát thương mới, chuỗi log)."""
+        return (damage, "")
+
+    def target_weight(self) -> float:
+        """Trả về hệ số ưu tiên khi quái chọn mục tiêu (1.0 là bình thường)."""
+        return 1.0
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Ability):
+            return NotImplemented
+        return self._name == other._name
+
+    def __hash__(self) -> int:
+        return hash(self._name)
+
+    def __str__(self) -> str:
+        return f"{self._name}: {self._description}"
+
+
+class RegenAbility(Ability):
+    """Khả năng tự hồi máu vào cuối mỗi lượt."""
+    def __init__(self, heal_percent: float = 0.05) -> None:
+        if not (0.0 < heal_percent <= 1.0):
+            raise ValueError("Tỉ lệ hồi máu phải trong khoảng (0, 1].")
+        super().__init__(name = "Tự hồi máu", description = f"Cuối mỗi lượt tự hồi {heal_percent * 100:g}% HP tối đa.")
+        self._heal_percent = heal_percent
+
+    def on_turn_end(self, owner: Entity) -> str:
+        if not owner.is_alive:
+            return ""
+        amount = max(1, round(owner.max_hp * self._heal_percent))
+        healed = owner.heal(amount)
+        if healed <= 0:
+            return ""
+        return f"{owner.name} hồi {healed} HP nhờ nội tại {self._name}."
+
+
+class FlyingAbility(Ability):
+    """Khả năng bay giúp có tỉ lệ né đòn đánh trực tiếp."""
+    def __init__(self, dodge_chance: float = 0.15) -> None:
+        if not (0.0 <= dodge_chance <= 1.0):
+            raise ValueError("Tỉ lệ né đòn phải trong khoảng [0, 1].")
+        super().__init__(name = "Bay", description = f"Có {dodge_chance * 100:g}% tỉ lệ né hoàn toàn sát thương.")
+        self._dodge_chance = dodge_chance
+
+    def modify_incoming_damage(self, owner: Entity, attacker: Entity, damage: int) -> tuple[int, str]:
+        if damage > 0 and random.random() < self._dodge_chance:
+            return (0, f"{owner.name} bay lên né được đòn đánh của {attacker.name}!")
+        return (damage, "")
+
+
+# 1 vài khả năng có thể tham khảo như là Reflect (Phản lại sát thương cho kẻ địch tấn công), Stealth (Giảm khả năng bị chọn làm mục tiêu),...
+
+    
+
+    
     
     
 
