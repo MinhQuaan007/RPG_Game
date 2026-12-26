@@ -152,22 +152,30 @@ class DefensiveAI:
 
         if len(available_allies) >= 2 and rng.random() < self._taunt_chance:
             if rng.random() < self._shield_chance:
+                description = f"{subject.name} thực hiện taunt và tạo khiên cho bản thân."
                 return AIDecision(action_type=ActionType.BUFF,
                                   targets=(subject,),
-                                  effect_name=("taunt", "shield"))
+                                  effect_name=("taunt", "shield"),
+                                  description=description)
             else:
+                description = f"{subject.name} thực hiện taunt."
                 return AIDecision(action_type=ActionType.BUFF,
                                   targets=(subject,),
-                                  effect_name=("taunt",))
+                                  effect_name=("taunt",),
+                                  description=description)
         else:
             if len(available_allies) >= 2 and rng.random() < self._aoe_chance:
+                description = f"{subject.name} tạo khiên cho tất cả đồng minh."
                 return AIDecision(action_type=ActionType.BUFF,
                                   targets=tuple(available_allies),
-                                  effect_name=("shield",))
+                                  effect_name=("shield",),
+                                  description=description)
             else:
+                description = f"{subject.name} tạo khiên cho bản thân."
                 return AIDecision(action_type=ActionType.BUFF,
                                   targets=(subject,),
-                                  effect_name=("shield",))
+                                  effect_name=("shield",),
+                                  description=description)
         
 
 class DebuffAI:
@@ -209,14 +217,18 @@ class DebuffAI:
 
         chosen_debuff = rng.choice(self._debuffs)
         if len(available_enemies) >= 2 and rng.random() < self._aoe_chance:
+            description = f"{subject.name} thực hiện debuff {chosen_debuff} lên tất cả kẻ địch."
             return AIDecision(action_type=ActionType.DEBUFF,
                               targets=tuple(available_enemies),
-                              effect_name=(chosen_debuff,))
+                              effect_name=(chosen_debuff,),
+                              description=description)
         else:
             target = rng.choice(available_enemies)
+            description = f"{subject.name} thực hiện debuff {chosen_debuff} lên {target.name}"
             return AIDecision(action_type=ActionType.DEBUFF,
                               targets=(target,),
-                              effect_name=(chosen_debuff,))           
+                              effect_name=(chosen_debuff,),
+                              description=description)           
     
 
 class RandomAI:

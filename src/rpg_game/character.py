@@ -536,6 +536,10 @@ class Monster(Entity):
     def drop_rate(self) -> float:
         return self._drop_rate
 
+    @property 
+    def ultimate_damage(self) -> int:
+        return 0
+
     def __str__(self) -> str:
         return f"{super().__str__()} | AI: {self._ai_strategy.name}"
 
@@ -563,6 +567,7 @@ class Boss(Monster):
             ai_strategy: AIStrategy | None = None, 
             drop_rate: float = 1.0,
             ultimate_cycle: int = 5,
+            ultimate_damage: int = 0,
             ultimate_name: str = "") -> None:
         super().__init__(name, max_hp, attack, defense, speed, 
                          status_resist, dodge, ai_strategy, drop_rate)
@@ -570,6 +575,9 @@ class Boss(Monster):
             raise ValueError("ultimate_cycle không hợp lệ")
         self._charge: int = 0
         self._ultimate_cycle = ultimate_cycle
+        if ultimate_damage < 0: 
+            raise ValueError("Sát thương ultimate của Boss không hợp lệ.")
+        self._ultimate_damage = ultimate_damage
         self._ultimate_name = ultimate_name
 
     @property
@@ -587,6 +595,10 @@ class Boss(Monster):
     @property
     def turns_til_ult(self) -> int:
         return self._ultimate_cycle - self._charge
+
+    @property
+    def ultimate_damage(self) -> int:
+        return self._ultimate_damage
 
     def __str__(self) -> str:
         return f"{super().__str__()} | Charge: {self._charge}/{self._ultimate_cycle}"
