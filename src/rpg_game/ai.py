@@ -41,7 +41,7 @@ class AIStrategy(Protocol):
         ...
 
 
-def _validate_chance(value: float) -> float:
+def validate_chance(value: float) -> float:
     if value <= 0.0:
         return 0.0
     if value >= 1.0:
@@ -51,8 +51,8 @@ def _validate_chance(value: float) -> float:
 
 class AggressiveAI:
     def __init__(self, aoe_chance: float = 0.0, focus_low_hp_chance: float = 0.0) -> None:
-        self._aoe_chance = _validate_chance(aoe_chance)
-        self._focus_low_hp_chance = _validate_chance(focus_low_hp_chance)
+        self._aoe_chance = validate_chance(aoe_chance)
+        self._focus_low_hp_chance = validate_chance(focus_low_hp_chance)
 
     @property
     def name(self) -> str:
@@ -103,11 +103,11 @@ class DefensiveAI:
             taunt_chance: float = 0.0, 
             shield_chance: float = 0.0,
             aoe_chance: float = 0.0) -> None:
-        self._heal_threshold =  _validate_chance(heal_threshold)
-        self._heal_chance =  _validate_chance(heal_chance)
-        self._taunt_chance =  _validate_chance(taunt_chance)
-        self._shield_chance =  _validate_chance(shield_chance)
-        self._aoe_chance =  _validate_chance(aoe_chance)
+        self._heal_threshold =  validate_chance(heal_threshold)
+        self._heal_chance =  validate_chance(heal_chance)
+        self._taunt_chance =  validate_chance(taunt_chance)
+        self._shield_chance =  validate_chance(shield_chance)
+        self._aoe_chance =  validate_chance(aoe_chance)
 
     @property
     def name(self) -> str:
@@ -182,7 +182,7 @@ class DebuffAI:
         if not debuffs:
             raise ValueError("Ai không có debuff khả dụng.")
         self._debuffs = tuple(debuffs)
-        self._aoe_chance = _validate_chance(aoe_chance)
+        self._aoe_chance = validate_chance(aoe_chance)
 
     @property
     def name(self) -> str:

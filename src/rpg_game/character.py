@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import random
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 
+from rpg_game.ai import ActionType, AIDecision, AIStrategy, validate_chance
 from rpg_game.skill import (
     Ability,
     FlyingAbility,
@@ -503,6 +505,115 @@ class Tanker(Hero):
 
 class Monster(Entity):
     """
-    @abstractclass
     Chứa thông tin cơ bản của lớp quái vật
     """
+    def __init__(
+            self, 
+            name: str, 
+            max_hp: int, 
+            attack: int = 0, 
+            defense: int = 0, 
+            speed: int = 0, 
+            status_resist: float = 0, 
+            dodge: float = 0,
+            ai_strategy: AIStrategy | None = None,
+            drop_rate: float = 0.0) -> None:
+        super().__init__(name, max_hp, attack, defense, speed, status_resist, dodge)
+        if not ai_strategy:
+            raise ValueError("Quái không có AI.")
+        self._ai_strategy = ai_strategy
+        self._drop_rate = validate_chance(drop_rate)
+
+    @property
+    def ai_strategy(self) -> AIStrategy:
+        return self._ai_strategy
+
+    @ai_strategy.setter
+    def ai_strategy(self, new_strategy: AIStrategy) -> None:
+        self._ai_strategy = new_strategy 
+
+    @property 
+    def drop_rate(self) -> float:
+        return self._drop_rate
+
+    def __str__(self) -> str:
+        return f"{super().__str__()} | AI: {self._ai_strategy.name}"
+
+    def choose_action(
+            self,
+            allies: Sequence[Entity],
+            enemies: Sequence[Entity],
+            rng: random.Random) -> AIDecision:
+        return self._ai_strategy.choose_action(self, allies, enemies, rng)
+
+
+class Boss(Monster):
+    """
+    Chứa thông tin cơ bản của lớp Boss
+    """
+    def __init__(
+            self, 
+            name: str, 
+            max_hp: int, 
+            attack: int = 0, 
+            defense: int = 0, 
+            speed: int = 0, 
+            status_resist: float = 0, 
+            dodge: float = 0, 
+            ai_strategy: AIStrategy | None = None, 
+            drop_rate: float = 1.0,
+            ultimate_cycle: int = 5,
+            ultimate_name: str = "") -> None:
+        super().__init__(name, max_hp, attack, defense, speed, 
+                         status_resist, dodge, ai_strategy, drop_rate)
+        if ultimate_cycle < 1: 
+            raise ValueError("ultimate_cycle không hợp lệ")
+        self._charge: int = 0
+        self._ultimate_cycle = ultimate_cycle
+        self._ultimate_name = ultimate_name
+
+    @property
+    def charge(self) -> int:
+        return self._charge
+    
+    @property
+    def ultimate_cycle(self) -> int:
+        return self._ultimate_cycle
+
+    @property
+    def ultimate_name(self) -> str:
+        return self._ultimate_name
+
+    @property
+    def turns_til_ult(self) -> int:
+        return self._ultimate_cycle - self._charge
+
+    def __str__(self) -> str:
+        return f"{super().__str__()} | Charge: {self._charge}/{self._ultimate_cycle}"
+
+    def choose_action(
+            self,
+            allies: Sequence[Entity],
+            enemies: Sequence[Entity],
+            rng: random.Random) -> AIDecision:
+        if self._charge < self._ultimate_cycle:
+            self._charge += 1
+            return super().choose_action(allies, enemies, rng)
+        else:
+            available_enemies: list[Entity] = []
+            for enemy in enemies:
+                if enemy.is_alive:
+                    available_enemies.append(enemy)
+
+            if not available_enemies:
+                raise ValueError("AI không còn mục tiêu để chọn (Ultimate).")
+
+            self._charge = 0
+            description=f"Boss {self.name} kích hoạt {self._ultimate_name}."
+            return AIDecision(action_type=ActionType.ULTIMATE, 
+                              targets=tuple(available_enemies),
+                              description=description)
+            
+
+
+    
