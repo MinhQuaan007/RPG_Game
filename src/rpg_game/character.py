@@ -209,7 +209,7 @@ class Hero(Entity):
         self._defense = round(self._defense * factor)
         self._speed = round(self._speed * factor)
 
-    def basic_attack(self, style: str, target: Entity) -> int:
+    def basic_attack(self, style: str, target: Entity) -> tuple[str, int]:
         """Tính sát thương đánh thường theo 3 kiểu: power, technique, speed."""
         attack_style = style.strip().lower()
         if attack_style == "power":
