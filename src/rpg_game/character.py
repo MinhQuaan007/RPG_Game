@@ -3,7 +3,17 @@ from __future__ import annotations
 
 import random
 from abc import ABC, abstractmethod
-from src.rpg_game.skill import Ability, StatusEffect
+
+from rpg_game.skill import (
+    Ability,
+    FlyingAbility,
+    PoisonEffect,
+    RegenAbility,
+    SilenceEffect,
+    StatModifyEffect,
+    StatusEffect,
+    StunEffect,
+)
 
 
 class Entity(ABC):
@@ -121,7 +131,7 @@ class Entity(ABC):
         if amount == 0:
             return 0
         actual_damage = max(1, amount - self._defense)
-        self.hp = self._hp - actual_damage
+        self.hp = self._hp - round(actual_damage)
         return actual_damage
 
     def heal(self, amount: int) -> int:
@@ -129,8 +139,11 @@ class Entity(ABC):
         if amount < 0:
             raise ValueError("Lượng hồi máu không được âm.")
         old_hp = self._hp
-        self.hp = self._hp + amount
+        self.hp = self._hp + round(amount)
         return self._hp - old_hp
+
+    def add_effect(self, effect: StatusEffect) -> None:
+        self._status_effect.append(effect)
 
     def __str__(self) -> str:
         return (
@@ -161,7 +174,8 @@ class Hero(Entity):
         self._inventory: list[str] = []
         self._weapon: str | None = weapon
         self._armor: str | None = None
-        self._ability: list[Ability] = self.add_ability()
+        self._ability: list[Ability] = []
+        self._cooldowns: dict[str, int] = {"skill_1": 0, "skill_2": 0}
 
     @property
     def weapon(self) -> str | None:
@@ -220,23 +234,31 @@ class Hero(Entity):
 
         return "Nhân vật đã có 2 nội tại, gỡ 1 nội tại trước khi thêm."
 
-    @abstractmethod
-    def add_ability(self, ability: Ability) -> None:
-        """Thêm nội tại cho nhân vật."""
-        pass
+    def can_use_skill(self, skill_name: str) -> bool:
+        """Kiểm tra kỹ năng đã hết hồi chiêu chưa."""
+        return self._cooldowns.get(skill_name, 0) == 0
+
+    def start_cooldown(self, skill_name: str, turns: int) -> None:
+        """Đặt thời gian hồi chiêu sau khi dùng kỹ năng."""
+        self._cooldowns[skill_name] = max(0, turns)
+
+    def reduce_cooldowns(self) -> None:
+        """Giảm thời gian hồi chiêu của tất cả kỹ năng đi 1 sau mỗi lượt."""
+        for name in self._cooldowns:
+            self._cooldowns[name] = max(0, self._cooldowns[name] - 1)
 
     @abstractmethod
-    def skill_1(self, target: list[Entity]) -> str:
+    def skill_1(self, targets: list[Entity]) -> str:
         """Kỹ năng thứ nhất của nhân vật. Thực thi kĩ năng lên 1 hoặc nhiều mục tiêu và trả về chuỗi log."""
         pass
 
     @abstractmethod
-    def skill_2(self) -> int:
+    def skill_2(self, targets: list[Entity]) -> str:
         """Kỹ năng thứ hai của nhân vật. Thực thi kĩ năng lên 1 hoặc nhiều mục tiêu và trả về chuỗi log."""
         pass
 
     @abstractmethod
-    def ultimate_skill(self) -> int:
+    def ultimate_skill(self, targets: list[Entity]) -> str:
         """Kỹ năng tối thượng của nhân vật. Thực thi kĩ năng lên 1 hoặc nhiều mục tiêu và trả về chuỗi log."""
         pass
 
@@ -248,38 +270,235 @@ class Hero(Entity):
 
 class Warrior(Hero):
     """Lớp nhân vật Chiến binh. Cân bằng giữa máu và lượng damage gây ra."""
-    def __init__(self) -> None:
-        set_name = input('Xin mời nhập tên cho nhân vật Chiến binh: ')
-        super().__init__(name = set_name, max_hp = 140, attack = 26, defense = 10, speed = 12, weapon = 'Kiếm')
 
-    def skill_1(self, target: Entity) -> int:
-        return 10
+    growth_rate = 0.15
+    SKILL_NAMES: dict[str, str] = {
+        "skill_1": "Trảm Phá Giáp",
+        "skill_2": "Chiến Ý",
+        "ultimate": "DEMACIA",
+    }
 
-    def skill_2(self):
-        return 20
+    def __init__(self, name) -> None:
+        super().__init__(name = name, max_hp = 140, attack = 26, defense = 10, speed = 12, weapon = 'Kiếm')
+        self.add_ability(RegenAbility())
 
-    def ultimate_skill(self):
-        return 30
+    def skill_1(self, targets: list[Entity]) -> str:
+        """Chiêu đơn mục tiêu. Gây dame lớn. Thêm hiệu ứng giảm giáp của địch"""
 
+        if not self.can_use_skill('skill_1'):
+            raise ValueError('Kỹ năng đang hồi chiêu.')
 
+        effect = StatModifyEffect.from_percent("Phá Giáp", {'defense': - 0.25}, 2)    
+
+        targets[0].take_damage(self.attack * 1.8)
+        targets[0].add_effect(effect)
+        self.start_cooldown(skill_name='skill_1', turns = 3)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_1']}."
+
+    def skill_2(self, targets: list[Entity] | None = None) -> str:
+        """Skill buff ATK cho bản thân."""
+
+        if not self.can_use_skill('skill_2'):
+            raise ValueError('Kỹ năng đang hồi chiêu.')
+        
+        effect = StatModifyEffect.from_percent('Chiến Ý', {'attack': 0.25}, 2)
+
+        self.add_effect(effect)
+        self.start_cooldown(skill_name='skill_2', turns = 3)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_2']}."
+
+    def ultimate_skill(self, targets: list[Entity]) -> str:
+        """Ultimate gây lượng damage cực lớn đơn mục tiêu"""
+        if self.rage < 1:
+            raise ValueError('Chưa đủ nộ để sử dụng Ultimate.')
+
+        effect = StunEffect()
+        if targets[0].hp < 0.4 * targets[0].max_hp:
+            damage = 3.2 * self.attack
+        else:
+            damage = 2.5 * self.attack
+
+        targets[0].take_damage(damage)
+        targets[0].add_effect(effect)
+
+        self.rage = 0
+
+        return f"Nhân vật {self.name} sử dụng kĩ năng tối thượng {self.SKILL_NAMES['ultimate']}."
+
+        
 class Mage(Hero):
     """Lớp nhân vật pháp sư. Máu giấy và lượng damage gây ra lớn."""
-    def __init__(self) -> None:
-        set_name = input('Xin mời nhập tên cho nhân vật Pháp sư: ')
-        super().__init__(name = set_name, max_hp = 95, attack = 32, defense = 5, speed = 14, weapon = 'Trượng')
 
+    SKILL_NAMES: dict[str, str] = {
+        "skill_1": "Cầu Lửa",
+        "skill_2": "Phong Ấn",
+        "ultimate": "Bão Thiên Thạch",
+    }
+    growth_rate = 0.14
 
+    def __init__(self, name) -> None:
+        super().__init__(name = name, max_hp = 95, attack = 32, defense = 5, speed = 14, weapon = 'Trượng')
+        self.add_ability(FlyingAbility())
+
+    def skill_1(self, targets: list[Entity]) -> None:
+        """Chiêu đơn mục tiêu. Lượng damage vừa phải và có hiệu ứng độc."""
+
+        if not self.can_use_skill(skill_name='skill_1'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        effect = PoisonEffect(round(self.attack * 0.15), 3)
+
+        targets[0].take_damage(self.attack * 1.4)
+        targets[0].add_effect(effect)
+        self.start_cooldown('skill_1', 2)
+
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_1']}."
+
+    def skill_2(self, targets: list[Entity]) -> str:
+        """Chiêu đơn mục tiêu, lượng damage yếu và gây hiệu ứng câm lặng."""
+
+        if not self.can_use_skill(skill_name='skill_2'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        effect = SilenceEffect(duration = 2)
+        targets[0].take_damage(self.attack * 0.9)
+        targets[0].add_effect(effect)
+        self.start_cooldown(skill_name='skill_2', turns = 3)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_2']}."
+
+    def ultimate_skill(self, targets: list[Entity]) -> str:
+        """Chiêu đa mục tiêu. Gây lượng damage lớn lên toàn bộ quái và giảm ATK địch."""
+        if self.rage < 1:
+            raise ValueError('Chưa đủ nộ để sử dụng kỹ năng tối thượng.')
+
+        damage = self.attack * 1.8
+        effect = StatModifyEffect.from_percent('Kiệt sức', {'attack': -0.2}, 2)
+
+        for target in targets:
+            target.take_damage(damage)
+            target.add_effect(effect)
+
+        self.rage = 0
+
+        return f"Nhân vật {self.name} sử dụng kĩ năng tối thượng {self.SKILL_NAMES['ultimate']}."
+        
+        
 class Archer(Hero):
     """Lớp nhân vật xạ thủ. Lượng máu và damge gây ra vừa phải, tốc độ đánh nhanh."""
-    def __init__(self) -> None:
-        set_name = input('Xin mời nhập tên cho nhân vật Xạ thủ: ')
-        super().__init__(name = set_name, max_hp = 110, attack = 28, defense = 6, speed = 18, weapon = 'Cung')
+
+    SKILL_NAMES: dict[str, str] = {
+        "skill_1": "Mũi Tên Độc",
+        "skill_2": "Tập Trung",
+        "ultimate": "Mưa Tên Xuyên Giáp",
+    }
+    growth_rate = 0.13
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name = name, max_hp = 110, attack = 28, defense = 6, speed = 18, weapon = 'Cung')
+        # self.add_ability(FlyingAbility())
+
+    def skill_1(self, targets: list[Entity]) -> str:
+        """Chiêu đơn mục tiêu. Gây damage vừa phải và gắn hiệu ứng độc 3 lượt."""
+
+        if not self.can_use_skill(skill_name = 'skill_1'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        effect = PoisonEffect(round(self.attack * 0.2), 3)
+
+        targets[0].take_damage(round(self.attack * 1.2))
+        targets[0].add_effect(effect)
+        self.start_cooldown(skill_name = 'skill_1', turns = 2)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_1']}."
+
+    def skill_2(self, targets: list[Entity] | None = None) -> str:
+        """Skill buff ATK và SPEED cho bản thân."""
+
+        if not self.can_use_skill(skill_name = 'skill_2'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        effect = StatModifyEffect.from_percent('Tập Trung', {'attack': 0.2, 'speed': 0.25}, 2)
+
+        self.add_effect(effect)
+        self.start_cooldown(skill_name = 'skill_2', turns = 3)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_2']}."
+
+    def ultimate_skill(self, targets: list[Entity]) -> str:
+        """Chiêu đa mục tiêu. Gây damage lên toàn bộ quái và giảm giáp địch."""
+        if self.rage < 1:
+            raise ValueError('Chưa đủ nộ để sử dụng kỹ năng tối thượng.')
+
+        damage = round(self.attack * 1.4)
+        effect = StatModifyEffect.from_percent('Xuyên Giáp', {'defense': -0.2}, 2)
+
+        for target in targets:
+            target.take_damage(damage)
+            target.add_effect(effect)
+
+        self.rage = 0
+        return f"Nhân vật {self.name} sử dụng kĩ năng tối thượng {self.SKILL_NAMES['ultimate']}."
 
 
 class Tanker(Hero):
-    def __init__(self) -> None:
-        set_name = input('Xin mời nhập tên cho nhân vật Đỡ đòn: ')
-        super().__init__(name = set_name, max_hp = 190, attack = 16, defense = 14, speed = 9, weapon = 'Khiên')
+    """Lớp nhân vật đỡ đòn. Máu và giáp rất cao, có khả năng phản sát thương và tăng máu tối đa."""
+
+    SKILL_NAMES: dict[str, str] = {
+        "skill_1": "Giáp Kiên Cố",
+        "skill_2": "Trái Tim Khổng Thần",
+        "ultimate": "Chấn Động Khiên",
+    }
+    growth_rate = 0.16
+
+    def __init__(self, name: str) -> None:
+        super().__init__(name = name, max_hp = 190, attack = 16, defense = 14, speed = 9, weapon = 'Khiên')
+        self.add_ability(RegenAbility())
+
+    def skill_1(self, targets: list[Entity] | None = None) -> str:
+        """Skill buff DEF cho bản thân."""
+
+        if not self.can_use_skill(skill_name = 'skill_1'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        effect = StatModifyEffect.from_percent('Giáp Kiên Cố', {'defense': 0.3}, 2)
+
+        self.add_effect(effect)
+        self.start_cooldown(skill_name = 'skill_1', turns = 2)
+        return f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_1']}."
+
+    def skill_2(self, targets: list[Entity]) -> str:
+        """
+        HEARTSTEEL IRL. Mỗi khi sử dụng kỹ năng, tăng máu tối đa bằng lượng máu mặc định + 1 phần lượng
+        damage thực tế gây ra.
+        """
+
+        if not self.can_use_skill(skill_name = 'skill_2'):
+            raise ValueError('Kỹ năng đang trong thời gian hồi chiêu.')
+
+        damage = round(self.attack + self.max_hp * 0.12)
+        actual_damage = targets[0].take_damage(damage)
+        bonus_hp = 5 + round(actual_damage * 0.1)
+        self._max_hp += bonus_hp
+        self.hp += bonus_hp
+
+        self.start_cooldown(skill_name = 'skill_2', turns = 3)
+        return (
+            f"Nhân vật {self.name} sử dụng kĩ năng {self.SKILL_NAMES['skill_2']}, "
+            f"tăng thêm {bonus_hp} HP tối đa."
+        )
+
+    def ultimate_skill(self, targets: list[Entity]) -> str:
+        """Chiêu đa mục tiêu. Gây sát thương lên toàn bộ quái và làm choáng 1 lượt."""
+        if self.rage < 1:
+            raise ValueError('Chưa đủ nộ để sử dụng kỹ năng tối thượng.')
+
+        damage = round(self.attack * 1.5)
+        effect = StunEffect(duration = 1)
+
+        for target in targets:
+            target.take_damage(damage)
+            target.add_effect(effect)
+
+        self.rage = 0
+        return f"Nhân vật {self.name} sử dụng kĩ năng tối thượng {self.SKILL_NAMES['ultimate']}."
 
 
 class Monster(Entity):

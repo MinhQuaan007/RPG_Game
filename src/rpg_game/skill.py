@@ -1,8 +1,10 @@
 # Chứa các lớp liên quan đến chỉ số, khả năng và trạng thái
 import random
 from abc import ABC, abstractmethod
-from src.rpg_game.character import Entity, Hero
+from typing import TYPE_CHECKING, Protocol
 
+if TYPE_CHECKING:
+    from rpg_game.character import Entity
 
 class StatusEffect(ABC):
     """
