@@ -1,16 +1,20 @@
 # Chứa các lớp liên quan đến chỉ số, khả năng và trạng thái
+from __future__ import annotations
+
 import random
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from rpg_game.character import Entity
+
 
 class StatusEffect(ABC):
     """
     @abstractmethod
     Chứa thông tin về các hiệu ứng kéo dài theo lượt. VD: Choáng, Độc, Câm lặng,...
     """
+
     def __init__(self, name: str = "", duration: int = 0, is_debuff: bool = True) -> None:
         self._name = name
         self._duration = duration
@@ -59,7 +63,7 @@ class StatusEffect(ABC):
 
 class PoisonEffect(StatusEffect):
     def __init__(self, damage_per_turn: int, duration: int = 3) -> None:
-        super().__init__('Độc', duration, True)
+        super().__init__("Độc", duration, True)
         if damage_per_turn <= 0:
             raise ValueError("Sát thương độc mỗi lượt phải lớn hơn 0.")
         self._damage_per_turn = damage_per_turn
@@ -71,60 +75,80 @@ class PoisonEffect(StatusEffect):
 
 class StunEffect(StatusEffect):
     def __init__(self, duration: int = 1) -> None:
-        super().__init__('Choáng', duration, True)
+        super().__init__("Choáng", duration, True)
 
     def apply_turn(self, target: Entity) -> str:
-        """Xử lí mất lượt khi bị choáng ở trong battle.py, duyệt qua 
-        toàn bộ hiệu ứng đang có của vật thể, nếu có một hiệu ứng nào block action thì bỏ qua lượt."""
+        """Xử lí mất lượt khi bị choáng ở trong battle.py, duyệt qua
+        toàn bộ hiệu ứng đang có của vật thể, nếu có một hiệu ứng nào block action
+        thì bỏ qua lượt."""
         return f"{target.name} đang bị choáng"
 
     @property
-    def blocks_action(self):
+    def blocks_action(self) -> bool:
         return True
 
 
 class SilenceEffect(StatusEffect):
     def __init__(self, duration: int = 1) -> None:
-        super().__init__('Câm lặng', duration, True)
+        super().__init__("Câm lặng", duration, True)
 
     def apply_turn(self, target: Entity) -> str:
-        """Xử lí câm lặng ở trong battle.py, duyệt qua toàn bộ 
-        hiệu ứng đang có của nhân vật, nếu có hiệu ứng block skill, nếu lượt đó nhân vật chọn 
-        sử dụng skill thì chuyển hành động về đánh thường, nếu hành động lượt đó là đánh thường thì giữ nguyên"""
+        """Xử lí câm lặng ở trong battle.py, duyệt qua toàn bộ
+        hiệu ứng đang có của nhân vật, nếu có hiệu ứng block skill, nếu lượt đó nhân vật chọn
+        sử dụng skill thì chuyển hành động về đánh thường, nếu hành động lượt đó là đánh thường
+        thì giữ nguyên"""
         return f"{target.name} đang bị câm lặng"
 
     @property
-    def block_skills(self):
+    def block_skills(self) -> bool:
         return True
+
 
 # 1 vài hiệu ứng khác như Taunt, HealReduction, Shield có thể tùy tình huống rồi thêm sau
 
+
 class StatModifyEffect(StatusEffect):
-    def __init__(self, name: str, flat_modify: dict[str, float] | None = None, percent_modify: dict[str, float] | None = None, duration: int = 2) -> None:
+    def __init__(
+        self,
+        name: str,
+        flat_modify: dict[str, float] | None = None,
+        percent_modify: dict[str, float] | None = None,
+        duration: int = 2,
+    ) -> None:
         self._flat = dict(flat_modify) if flat_modify else {}
         self._percent = dict(percent_modify) if percent_modify else {}
-        is_debuff = any(v < 0 for v in self._flat.values()) or any(v < 0 for v in self._percent.values())
-        super().__init__(name = name, duration = duration, is_debuff = is_debuff)
+        is_debuff = any(v < 0 for v in self._flat.values()) or any(
+            v < 0 for v in self._percent.values()
+        )
+        super().__init__(name=name, duration=duration, is_debuff=is_debuff)
 
     @classmethod
     def from_flat(cls, name: str, modifiers: dict[str, int], duration: int = 2) -> StatModifyEffect:
-        return cls(name = name, flat_modify = modifiers, duration = duration)
+        return cls(
+            name=name,
+            flat_modify={k: float(v) for k, v in modifiers.items()},
+            duration=duration,
+        )
 
     @classmethod
-    def from_percent(cls, name: str, modifiers: dict[str, float], duration: int = 2) -> StatModifyEffect:
-        return cls(name = name, percent_modify = modifiers, duration = duration)
+    def from_percent(
+        cls, name: str, modifiers: dict[str, float], duration: int = 2
+    ) -> StatModifyEffect:
+        return cls(name=name, percent_modify=modifiers, duration=duration)
 
-    def apply_turn(self, target):
-        return super().apply_turn(target)
+    def apply_turn(self, target: Entity) -> str:
+        return f"{target.name} đang chịu hiệu ứng {self._name}."
 
 
 class Ability(ABC):
     """
     @abstractclass
     Chứa các thông tin về khả năng (nội tại) của mỗi lớp nhân vật VD: Bay, Hồi máu mỗi lượt,...
-    Mỗi lớp nhân vặt sẽ có mặc định 1 khả năng, và mỗi khi đánh xong 1 tầng Boss, người chơi có thể chọn tùy ý
-    1 nhân vật để mở thêm 1 ô kĩ năng (nội tại). Giới hạn nội tại của nhân vật là 2.
+    Mỗi lớp nhân vặt sẽ có mặc định 1 khả năng, và mỗi khi đánh xong 1 tầng Boss,
+    người chơi có thể chọn tùy ý 1 nhân vật để mở thêm 1 ô kĩ năng (nội tại).
+    Giới hạn nội tại của nhân vật là 2.
     """
+
     def __init__(self, name: str = "", description: str = "") -> None:
         self._name = name
         self._description = description
@@ -142,7 +166,9 @@ class Ability(ABC):
         """Xử lý tác động của nội tại vào cuối mỗi lượt; trả về chuỗi log."""
         return ""
 
-    def modify_incoming_damage(self, owner: Entity, attacker: Entity, damage: int) -> tuple[int, str]:
+    def modify_incoming_damage(
+        self, owner: Entity, attacker: Entity, damage: int
+    ) -> tuple[int, str]:
         """Điều chỉnh sát thương nhận vào; trả về (sát thương mới, chuỗi log)."""
         return (damage, "")
 
@@ -164,10 +190,14 @@ class Ability(ABC):
 
 class RegenAbility(Ability):
     """Khả năng tự hồi máu vào cuối mỗi lượt."""
+
     def __init__(self, heal_percent: float = 0.05) -> None:
         if not (0.0 < heal_percent <= 1.0):
             raise ValueError("Tỉ lệ hồi máu phải trong khoảng (0, 1].")
-        super().__init__(name = "Tự hồi máu", description = f"Cuối mỗi lượt tự hồi {heal_percent * 100:g}% HP tối đa.")
+        super().__init__(
+            name="Tự hồi máu",
+            description=f"Cuối mỗi lượt tự hồi {heal_percent * 100:g}% HP tối đa.",
+        )
         self._heal_percent = heal_percent
 
     def on_turn_end(self, owner: Entity) -> str:
@@ -182,29 +212,22 @@ class RegenAbility(Ability):
 
 class FlyingAbility(Ability):
     """Khả năng bay giúp có tỉ lệ né đòn đánh trực tiếp."""
+
     def __init__(self, dodge_chance: float = 0.15) -> None:
         if not (0.0 <= dodge_chance <= 1.0):
             raise ValueError("Tỉ lệ né đòn phải trong khoảng [0, 1].")
-        super().__init__(name = "Bay", description = f"Có {dodge_chance * 100:g}% tỉ lệ né hoàn toàn sát thương.")
+        super().__init__(
+            name="Bay", description=f"Có {dodge_chance * 100:g}% tỉ lệ né hoàn toàn sát thương."
+        )
         self._dodge_chance = dodge_chance
 
-    def modify_incoming_damage(self, owner: Entity, attacker: Entity, damage: int) -> tuple[int, str]:
+    def modify_incoming_damage(
+        self, owner: Entity, attacker: Entity, damage: int
+    ) -> tuple[int, str]:
         if damage > 0 and random.random() < self._dodge_chance:
             return (0, f"{owner.name} bay lên né được đòn đánh của {attacker.name}!")
         return (damage, "")
 
 
-# 1 vài khả năng có thể tham khảo như là Reflect (Phản lại sát thương cho kẻ địch tấn công), Stealth (Giảm khả năng bị chọn làm mục tiêu),...
-
-    
-
-    
-    
-    
-
-
-        
-
-
-
-    
+# 1 vài khả năng có thể tham khảo như là Reflect (Phản lại sát thương cho kẻ địch tấn công),
+# Stealth (Giảm khả năng bị chọn làm mục tiêu),...
