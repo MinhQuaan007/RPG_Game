@@ -1,0 +1,312 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 20
+skinparam ranksep 30
+hide empty members
+scale max 3500 width
+top to bottom direction
+
+package "character" {
+    abstract class Entity {
+        + {static} entity_count : int
+        - _entity_id : int
+        - _name : str
+        - _max_hp : int
+        - _hp : int
+        - _attack : int
+        - _defense : int
+        - _speed : int
+        - _status_resist : float
+        - _dodge : float
+        - _rage : float
+        - _status_effect : list[StatusEffect]
+        + take_damage(amount: int) : int
+        + heal(amount: int) : int
+        + add_effect(effect: StatusEffect) : None
+    }
+
+    abstract class Hero {
+        + {static} growth_rate : float
+        + {static} MAX_ABILITIES : int = 2
+        - _weapon : Weapon | None
+        - _armor : str | None
+        - _ability : list[Ability]
+        - _cooldowns : dict[str, int]
+        + equip_weapon(weapon: Weapon | None) : None
+        + equip_armor(armor: str | None) : None
+        + apply_boss_bonus(rate: float | None) : None
+        + basic_attack(style: str, target: Entity) : tuple[str, int]
+        + add_ability(ability: Ability) : str
+        + can_use_skill(skill_name: str) : bool
+        + start_cooldown(skill_name: str, turns: int) : None
+        + reduce_cooldowns() : None
+        + {abstract} skill_1(targets: list[Entity]) : str
+        + {abstract} skill_2(targets: list[Entity]) : str
+        + {abstract} ultimate_skill(targets: list[Entity]) : str
+    }
+
+    class Warrior
+    class Mage
+    class Archer
+    class Tanker
+
+    class Monster {
+        - _ai_strategy : AIStrategy
+        - _drop_rate : float
+        + choose_action(allies, enemies, rng) : AIDecision
+    }
+
+    class Boss {
+        - _charge : int
+        - _ultimate_cycle : int
+        - _ultimate_damage : int
+        - _ultimate_name : str
+        + turns_til_ult : int
+        + choose_action(allies, enemies, rng) : AIDecision
+    }
+}
+
+package "skill" {
+    abstract class StatusEffect {
+        - _name : str
+        - _duration : int
+        - _is_debuff : bool
+        + {abstract} apply_turn(target: Entity) : str
+        + tick() : None
+        + apply_effect_again(duration: int) : None
+    }
+
+    class PoisonEffect {
+        - _damage_per_turn : int
+        + apply_turn(target: Entity) : str
+    }
+
+    class StunEffect {
+        + blocks_action : bool
+        + apply_turn(target: Entity) : str
+    }
+
+    class SilenceEffect {
+        + block_skills : bool
+        + apply_turn(target: Entity) : str
+    }
+
+    class StatModifyEffect {
+        - _flat : dict[str, float]
+        - _percent : dict[str, float]
+        + {static} from_flat(name, modifiers, duration) : StatModifyEffect
+        + {static} from_percent(name, modifiers, duration) : StatModifyEffect
+        + apply_turn(target: Entity) : str
+    }
+
+    abstract class Ability {
+        - _name : str
+        - _description : str
+        + on_turn_end(owner: Entity) : str
+        + modify_incoming_damage(owner, attacker, damage) : tuple[int, str]
+        + target_weight() : float
+    }
+
+    class RegenAbility {
+        - _heal_percent : float
+        + on_turn_end(owner: Entity) : str
+    }
+
+    class FlyingAbility {
+        - _dodge_chance : float
+        + modify_incoming_damage(owner, attacker, damage) : tuple[int, str]
+    }
+}
+
+package "item" {
+    class StatBonus <<dataclass, frozen>> {
+        + max_hp : int
+        + attack : int
+        + defense : int
+        + speed : int
+        + __add__(other: StatBonus) : StatBonus
+    }
+
+    abstract class Item {
+        - _name : str
+        - _description : str
+        - _value : int
+        + is_consumable : bool
+        + {abstract} use(target: Hero) : str
+    }
+
+    abstract class Consumable {
+        + is_consumable : bool
+    }
+
+    class HealingPotion {
+        - _heal_amount : int
+        + use(target: Hero) : str
+    }
+
+    class BuffPotion {
+        - _effect : StatModifyEffect
+        + use(target: Hero) : str
+    }
+
+    abstract class Equipment {
+        + {static} VALID_SLOTS : tuple[str, ...]
+        - _slot : str
+        - _bonus : StatBonus
+    }
+
+    class Weapon {
+        + {static} from_attack(name, attack_bonus, value) : Weapon
+        + use(target: Hero) : str
+    }
+
+    class Armor {
+        + {static} from_defense(name, defense_bonus, hp_bonus, value) : Armor
+        + use(target: Hero) : str
+    }
+
+    class Inventory {
+        + {static} DEFAULT_CAPACITY : int = 10
+        - _capacity : int
+        - _items : list[Item]
+        + add(item: Item) : None
+        + remove(item: Item) : None
+        + remove_at(index: int) : Item
+        + use_item(index: int, target: Hero) : str
+    }
+}
+
+package "ai" {
+    enum ActionType {
+        ATTACK
+        HEAL
+        BUFF
+        DEBUFF
+        ULTIMATE
+    }
+
+    class AIDecision <<dataclass, frozen>> {
+        + action_type : ActionType
+        + targets : tuple[Entity, ...]
+        + effect_name : tuple[str, ...]
+        + description : str
+    }
+
+    interface AIStrategy <<Protocol>> {
+        + name : str
+        + choose_action(subject, allies, enemies, rng) : AIDecision
+    }
+
+    class AggressiveAI
+    class DefensiveAI
+    class DebuffAI
+    class RandomAI
+}
+
+package "battle" {
+    enum BattleStatus {
+        ONGOING
+        WIN
+        LOSS
+    }
+
+    enum HeroActionType {
+        BASIC_ATTACK
+        ULTIMATE
+    }
+
+    class SkillUse <<dataclass, frozen>> {
+        + skill_name : str
+        + targets : tuple[Entity, ...]
+    }
+
+    class HeroCommand <<dataclass, frozen>> {
+        + hero : Hero
+        + action_type : HeroActionType
+        + targets : tuple[Entity, ...]
+        + attack_style : str
+        + skills : tuple[SkillUse, ...]
+        + effective_speed() : float
+    }
+
+    class Battle {
+        - _heroes : list[Hero]
+        - _monsters : list[Monster]
+        - _turn_number : int
+        - _logs : list[str]
+        + status : BattleStatus
+        + is_over : bool
+        + execute_turn(hero_commands) : list[str]
+    }
+}
+
+' ==================== 1. INHERITANCE ====================
+Entity <|-- Hero
+Entity <|-- Monster
+Monster <|-- Boss
+Hero <|-- Warrior
+Hero <|-- Mage
+Hero <|-- Archer
+Hero <|-- Tanker
+
+StatusEffect <|-- PoisonEffect
+StatusEffect <|-- StunEffect
+StatusEffect <|-- SilenceEffect
+StatusEffect <|-- StatModifyEffect
+
+Ability <|-- RegenAbility
+Ability <|-- FlyingAbility
+
+Item <|-- Consumable
+Item <|-- Equipment
+Consumable <|-- HealingPotion
+Consumable <|-- BuffPotion
+Equipment <|-- Weapon
+Equipment <|-- Armor
+
+' ==================== 2. REALIZATION ====================
+AIStrategy <|.. AggressiveAI
+AIStrategy <|.. DefensiveAI
+AIStrategy <|.. DebuffAI
+AIStrategy <|.. RandomAI
+
+' ==================== 3. COMPOSITION ====================
+Entity "1" *-- "0..*" StatusEffect : chịu hiệu ứng
+Equipment "1" *-- "1" StatBonus : chỉ số cộng
+AIDecision "1" *-- "1" ActionType : loại hành động
+HeroCommand "1" *-- "0..*" SkillUse : kỹ năng dùng
+HeroCommand "1" *-- "1" HeroActionType : loại hành động
+
+' ==================== 4. AGGREGATION ====================
+Hero "1" o-- "0..2" Ability : nội tại
+Inventory "1" o-- "0..*" Item : chứa
+RandomAI "1" o-- "1..*" AIStrategy : tập chiến lược
+Battle "1" o-- "1..*" Hero : đội anh hùng
+Battle "1" o-- "1..*" Monster : đội quái vật
+
+' ==================== 5. ASSOCIATION ====================
+Hero "1" --> "0..1" Weapon : trang bị
+Monster "1" --> "1" AIStrategy : chiến lược AI
+BuffPotion "1" --> "1" StatModifyEffect : gắn hiệu ứng
+HeroCommand "1" --> "1" Hero : điều khiển
+AIDecision "1" --> "1..*" Entity : mục tiêu
+
+' ==================== 6. DEPENDENCY ====================
+StatusEffect ..> Entity : tác động
+Ability ..> Entity : áp dụng
+Item ..> Hero : dùng lên
+AIStrategy ..> AIDecision : trả về
+Battle ..> HeroCommand : xử lý
+Battle ..> AIDecision : thực thi
+Battle ..> BattleStatus : trạng thái
+
+' Bề ngang quá dài nên khi xuất file png bị cắt ngang.
+' Ép bố cục 2 tầng để không bị cắt ngang
+Hero -[hidden]down- Item
+Monster -[hidden]down- AIStrategy
+Battle -[hidden]down- StatusEffect
+Item -[hidden]down- Ability
+
+@enduml
