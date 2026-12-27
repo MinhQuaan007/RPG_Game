@@ -1,9 +1,58 @@
-# Turn-Based RPG — Đặc Tả Gameplay
+# Turn-Based RPG
 
 Trò chơi nhập vai chiến đấu theo lượt phong cách leo tháp (*roguelike*), sinh màn chơi theo `seed` cố định và đề cao tính chiến thuật trong việc phối hợp kỹ năng, chọn kiểu đánh và quản lý tài nguyên qua từng tầng.
 
----
+## Thông tin nhóm
 
+| MSSV | Họ và tên | Phần phụ trách |
+| :--- | :--- | :--- |
+| `25122086` | `Nguyễn Hoàng Minh Quân` | Hệ thống nhân vật (`Entity`, `Hero`), kỹ năng & hiệu ứng (`skill.py`), vật phẩm & túi đồ (`item.py`), Class Diagram |
+| `25122076` | `Trần Trung Kiên` | Hệ thống quái vật & Boss (`Monster`, `Boss`), hành vi AI (`ai.py`), lõi chiến đấu (`battle.py`), kiểm thử AI & Battle |
+
+---
+## Cài đặt và Chạy
+
+### Yêu cầu môi trường
+* **Python 3.12** trở lên.
+
+### Cài đặt
+Mở terminal tại thư mục gốc của dự án (`RPG_Game`):
+
+```powershell
+# Tạo và kích hoạt môi trường ảo (Windows PowerShell)
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# (Nếu dùng Command Prompt - cmd)
+# .venv\Scripts\activate.bat
+
+# Cài đặt package ở chế độ editable và các công cụ kiểm tra
+pip install -e .
+pip install ruff mypy pytest pytest-cov
+```
+
+### Chạy kiểm tra mã nguồn và kiểm thử đơn vị
+```powershell
+# Kiểm tra phong cách và lỗi tĩnh với Ruff
+ruff check .
+
+# Kiểm tra kiểu dữ liệu nghiêm ngặt với mypy
+mypy --strict src
+
+# Chạy toàn bộ unit test với pytest
+pytest
+
+# (Mốc 2) Chạy kiểm thử kèm báo cáo độ phủ (coverage)
+pytest --cov=src --cov-report=term-missing
+```
+
+### Khởi chạy ứng dụng
+```powershell
+python -m rpg_game
+```
+
+---
+# Đặc tả Gameplay
 ## 1. Hệ thống Nhân vật
 
 ### Chỉ số cơ bản
@@ -89,11 +138,6 @@ Các hiệu ứng kéo dài nhiều lượt (dùng chung cho cả Nhân vật v�
   * Sau khi hạ gục mỗi **Boss**, toàn bộ đội hình được **hồi đầy 100% máu**, **hồi sinh** các thành viên đã ngã xuống, đồng thời **tăng các chỉ số cơ bản** (`max_hp`, `ATK`, `DEF`, `ATK Speed`) theo `growth_rate` riêng của từng lớp nhân vật.
   * **Điều kiện thắng / thua:** Chiến thắng khi vượt qua **tầng 40**; nếu toàn bộ đội hình bị tiêu diệt ở bất kỳ tầng nào sẽ **Game Over** và bắt đầu lại từ **tầng 1**.
 
----
 
-## 6. Kiểm thử (Testing)
 
-Chạy kiểm thử đơn vị với `pytest`:
-```powershell
-pytest
-```
+
