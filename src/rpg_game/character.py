@@ -14,8 +14,7 @@ from rpg_game.skill import (
     SilenceEffect,
     StatModifyEffect,
     StatusEffect,
-    StunEffect,
-)
+    StunEffect)
 
 
 class Entity(ABC):
