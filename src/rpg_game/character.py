@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Sequence
 
 from rpg_game.ai import ActionType, AIDecision, AIStrategy, validate_chance
-from rpg_game.item import StatBonus, Weapon
+from rpg_game.item import Armor, StatBonus, Weapon
 from rpg_game.skill import (
     Ability,
     FlyingAbility,
@@ -157,6 +157,10 @@ class Entity(ABC):
         return self._hp - old_hp
 
     def add_effect(self, effect: StatusEffect) -> None:
+        for existing in self._status_effect:
+            if type(existing) is type(effect) and existing.name == effect.name:
+                existing.apply_effect_again(effect.duration)
+                return
         self._status_effect.append(effect)
 
     def __str__(self) -> str:
@@ -203,7 +207,7 @@ class Hero(Entity):
         )
         self._inventory: list[str] = []
         self._weapon: Weapon | None = weapon
-        self._armor: str | None = None
+        self._armor: Armor | None = None
         self._ability: list[Ability] = []
         self._cooldowns: dict[str, int] = {"skill_1": 0, "skill_2": 0}
 
@@ -213,7 +217,7 @@ class Hero(Entity):
         return self._weapon
 
     @property
-    def armor(self) -> str | None:
+    def armor(self) -> Armor | None:
         """Trả về giáp đang trang bị."""
         return self._armor
 
@@ -221,7 +225,7 @@ class Hero(Entity):
         """Trang bị hoặc tháo vũ khí."""
         self._weapon = weapon
 
-    def equip_armor(self, armor: str | None) -> None:
+    def equip_armor(self, armor: Armor | None) -> None:
         """Trang bị hoặc tháo giáp."""
         self._armor = armor
 
@@ -264,6 +268,7 @@ class Hero(Entity):
         )
 
     def add_ability(self, ability: Ability) -> str:
+        """Thêm nội tại cho nhân vật. Trả về log."""
         if len(self._ability) < 2:
             self._ability.append(ability)
             return f'Đã thêm nội tại "{ability.name}" cho nhân vật {self.name}.'

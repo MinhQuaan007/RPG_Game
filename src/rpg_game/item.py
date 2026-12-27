@@ -229,7 +229,7 @@ class Armor(Equipment):
 
     def use(self, target: Hero) -> str:
         """Trang bị giáp cho nhân vật."""
-        target.equip_armor(self._name)
+        target.equip_armor(self)
         return f"{target.name} trang bị giáp {self._name} ({self._bonus})."
 
 
