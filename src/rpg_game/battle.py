@@ -22,10 +22,12 @@ class HeroActionType(Enum):
     BASIC_ATTACK = "basic_attack"
     ULTIMATE = "ultimate"
 
+
 @dataclass(frozen=True)
 class SkillUse:
     skill_name: str
     targets: tuple[Entity, ...] = ()
+
 
 @dataclass(frozen=True)
 class HeroCommand:
@@ -49,13 +51,13 @@ class _ActionPriority:
 
 class Battle:
     def __init__(
-            self, 
-            heroes: Sequence[Hero], 
-            monsters: Sequence[Monster], 
-            rng: random.Random | None = None, 
-            on_log: Callable[[str], None] | None = None 
-            # hàm callback mỗi khi có dòng log mới
-            ) -> None:
+        self,
+        heroes: Sequence[Hero],
+        monsters: Sequence[Monster],
+        rng: random.Random | None = None,
+        on_log: Callable[[str], None] | None = None,
+        # hàm callback mỗi khi có dòng log mới
+    ) -> None:
         if not heroes:
             raise ValueError("Lỗi không có Hero.")
         if not monsters:
@@ -64,7 +66,7 @@ class Battle:
         self._heroes: list[Hero] = list(heroes)
         self._monsters: list[Monster] = list(monsters)
         self._rng: random.Random = rng if rng is not None else random.Random()
-        self._on_log: Callable[[str], None] | None = on_log 
+        self._on_log: Callable[[str], None] | None = on_log
         self._turn_number: int = 0
         self._logs: list[str] = []
 
@@ -104,11 +106,13 @@ class Battle:
             self._on_log(message)
 
     def __repr__(self) -> str:
-        return (f"Battle("
-                f"heroes={self.heroes},"
-                f"monsters={self.monsters},"
-                f"rng={self._rng},"
-                f"on_log={self._on_log.__repr__()})")
+        return (
+            f"Battle("
+            f"heroes={self.heroes},"
+            f"monsters={self.monsters},"
+            f"rng={self._rng},"
+            f"on_log={self._on_log.__repr__()})"
+        )
 
     def _execute_monster_decision(self, monster: Monster, decision: AIDecision) -> None:
         if not monster.is_alive:
@@ -116,9 +120,9 @@ class Battle:
         self._record_log(decision.description)
         targets: list[Entity] = [target for target in decision.targets if target.is_alive]
         if decision.action_type == ActionType.ATTACK:
-            if len(targets) >= 2: 
-                damage = max(0, round(monster.attack * 0.5))  
-            else: 
+            if len(targets) >= 2:
+                damage = max(0, round(monster.attack * 0.5))
+            else:
                 if not targets:
                     living_heroes = [hero for hero in self._heroes if hero.is_alive]
                     if not living_heroes:
@@ -128,16 +132,18 @@ class Battle:
 
             for target in targets:
                 dmg_taken = target.take_damage(damage)
-                self._record_log(f"{target.name} nhận {dmg_taken} sát thương " 
-                                 f"(HP: {target.hp}/{target.max_hp}).")        
-                
+                self._record_log(
+                    f"{target.name} nhận {dmg_taken} sát thương (HP: {target.hp}/{target.max_hp})."
+                )
+
         elif decision.action_type == ActionType.ULTIMATE:
             damage = monster.ultimate_damage
 
             for target in targets:
                 dmg_taken = target.take_damage(damage)
-                self._record_log(f"{target.name} nhận {dmg_taken} sát thương " 
-                                 f"(HP: {target.hp}/{target.max_hp}).")        
+                self._record_log(
+                    f"{target.name} nhận {dmg_taken} sát thương (HP: {target.hp}/{target.max_hp})."
+                )
 
         elif decision.action_type == ActionType.HEAL:
             base_heal = max(0, round(monster.max_hp * 0.15))
@@ -148,13 +154,14 @@ class Battle:
 
             for target in targets:
                 healed = target.heal(heal_amount)
-                self._record_log(f"{target.name} được hồi {healed} " 
-                                 f"(HP: {target.hp}/{target.max_hp}).")
+                self._record_log(
+                    f"{target.name} được hồi {healed} (HP: {target.hp}/{target.max_hp})."
+                )
 
         elif decision.action_type in (ActionType.BUFF, ActionType.DEBUFF):
-            for target in targets: 
+            for target in targets:
                 for effect_name in decision.effect_name:
-                    if decision.action_type == ActionType.DEBUFF: 
+                    if decision.action_type == ActionType.DEBUFF:
                         if self._rng.random() < target.status_resist:
                             self._record_log(f"{target.name} đã kháng hiệu ứng {effect_name}.")
                             continue
@@ -165,8 +172,9 @@ class Battle:
                     if effect_name == "stun":
                         effect = StunEffect()
                     if effect_name == "stat_down":
-                        effect = StatModifyEffect.from_percent("Giảm chỉ số", 
-                                                               {"attack": -0.15, "defense": -0.15})
+                        effect = StatModifyEffect.from_percent(
+                            "Giảm chỉ số", {"attack": -0.15, "defense": -0.15}
+                        )
                     # if effect_name == "vulnerable":
                     #     effect = VulnerableEffect()
                     # if effect_name == "healing_redcution":
@@ -183,8 +191,9 @@ class Battle:
         if not command.hero.is_alive:
             return
         for skill_use in command.skills:
-            skill_targets: list[Entity] = [target for target in skill_use.targets 
-                                           if target.is_alive]
+            skill_targets: list[Entity] = [
+                target for target in skill_use.targets if target.is_alive
+            ]
 
             if skill_use.targets and not skill_targets:
                 living_monsters = [monster for monster in self.monsters if monster.is_alive]
@@ -222,15 +231,22 @@ class Battle:
         actions: list[_ActionPriority] = []
         for command in hero_commands:
             if command.hero.is_alive:
-                actions.append(_ActionPriority(
-                    speed=command.effective_speed(), 
-                    execute=partial(self._execute_hero_command, command)))
-                
+                actions.append(
+                    _ActionPriority(
+                        speed=command.effective_speed(),
+                        execute=partial(self._execute_hero_command, command),
+                    )
+                )
+
         for monster in self.monsters:
             if monster.is_alive:
                 decision = monster.choose_action(self.monsters, self.heroes, self._rng)
-                actions.append(_ActionPriority(speed=float(monster.speed),
-                               execute=partial(self._execute_monster_decision, monster, decision)))
+                actions.append(
+                    _ActionPriority(
+                        speed=float(monster.speed),
+                        execute=partial(self._execute_monster_decision, monster, decision),
+                    )
+                )
 
         actions.sort(key=lambda action: action.speed, reverse=True)
         for action in actions:
@@ -239,17 +255,7 @@ class Battle:
             action.execute()
 
         for hero in self._heroes:
-            if hero.is_alive: 
+            if hero.is_alive:
                 hero.reduce_cooldowns()
 
         return self._logs[start_index:]
-
-
-  
-
-  
-
-  
-
-  
-        
