@@ -16,6 +16,8 @@ from rpg_game.skill import (
     StatModifyEffect,
     StatusEffect,
     StunEffect,
+    ReflectAbility,
+    StealthAbility,
 )
 
 
@@ -461,7 +463,7 @@ class Archer(Hero):
             weapon=Weapon("Cung Doran", bonus=StatBonus(attack=3, speed=2)),
         )
 
-        # self.add_ability(FlyingAbility())
+        self.add_ability(StealthAbility())
 
     def skill_1(self, targets: list[Entity]) -> str:
         """Chiêu đơn mục tiêu. Gây damage vừa phải và gắn hiệu ứng độc 2 lượt."""
@@ -523,7 +525,7 @@ class Tanker(Hero):
             speed=9,
             weapon=Weapon("Khiên Doran", bonus=StatBonus(max_hp=20, defense=3)),
         )
-        self.add_ability(RegenAbility())
+        self.add_ability(ReflectAbility())
 
     def skill_1(self, targets: list[Entity] | None = None) -> str:
         """Skill buff DEF cho bản thân."""

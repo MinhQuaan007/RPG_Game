@@ -9,7 +9,14 @@ from functools import partial
 
 from rpg_game.ai import ActionType, AIDecision
 from rpg_game.character import Entity, Hero, Monster
-from rpg_game.skill import PoisonEffect, StatModifyEffect, StatusEffect, StunEffect
+from rpg_game.skill import (
+    PoisonEffect,
+    ShieldEffect,
+    StatModifyEffect,
+    StatusEffect,
+    StunEffect,
+    TauntEffect,
+)
 
 
 class BattleStatus(Enum):
@@ -179,10 +186,10 @@ class Battle:
                     #     effect = VulnerableEffect()
                     # if effect_name == "healing_redcution":
                     #     effect = HealingReductionEffect
-                    # if effect_name == "shield":
-                    #     effect = ShieldStatus()
-                    # if effect_name == "taunt":
-                    #     effect = TauntStatus()
+                    if effect_name == "shield":
+                        effect = ShieldEffect(max(1, round(target.max_hp * 0.2)))
+                    if effect_name == "taunt":
+                        effect = TauntEffect()
                     if effect is not None:
                         target.add_effect(effect)
                         self._record_log(f"{target.name} nhận hiệu ứng {effect_name}")

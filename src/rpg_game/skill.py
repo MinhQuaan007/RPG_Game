@@ -104,7 +104,47 @@ class SilenceEffect(StatusEffect):
         return True
 
 
-# 1 vài hiệu ứng khác như Taunt, HealReduction, Shield có thể tùy tình huống rồi thêm sau
+class TauntEffect(StatusEffect):
+    """Hiệu ứng hút sát thương, ép kẻ địch ưu tiên nhắm vào mục tiêu này."""
+
+    def __init__(self, duration: int = 2) -> None:
+        super().__init__("Khiêu khích", duration, False)
+
+    @property
+    def is_taunting(self) -> bool:
+        return True
+
+    def apply_turn(self, target: Entity) -> str:
+        return f"{target.name} đang kích hoạt hiệu ứng {self._name}."
+
+
+class ShieldEffect(StatusEffect):
+    """Hiệu ứng giáp ảo giúp hấp thụ sát thương nhận vào."""
+
+    def __init__(self, shield_amount: int = 20, duration: int = 2) -> None:
+        if shield_amount <= 0:
+            raise ValueError("Lượng giáp ảo phải lớn hơn 0.")
+        super().__init__("Giáp ảo", duration, False)
+        self._shield_amount = shield_amount
+
+    @property
+    def shield_amount(self) -> int:
+        return self._shield_amount
+
+    @property
+    def is_expired(self) -> bool:
+        return self._duration <= 0 or self._shield_amount <= 0
+
+    def absorb(self, damage: int) -> int:
+        """Hấp thụ sát thương bằng giáp ảo và trả về lượng sát thương còn lại."""
+        if damage <= 0:
+            return 0
+        absorbed = min(self._shield_amount, damage)
+        self._shield_amount -= absorbed
+        return damage - absorbed
+
+    def apply_turn(self, target: Entity) -> str:
+        return f"{target.name} còn {self._shield_amount} giáp ảo ({self._name})."
 
 
 class StatModifyEffect(StatusEffect):
@@ -229,5 +269,41 @@ class FlyingAbility(Ability):
         return (damage, "")
 
 
-# 1 vài khả năng có thể tham khảo như là Reflect (Phản lại sát thương cho kẻ địch tấn công),
-# Stealth (Giảm khả năng bị chọn làm mục tiêu),...
+class ReflectAbility(Ability):
+    """Khả năng phản lại một phần sát thương trực tiếp cho kẻ tấn công."""
+
+    def __init__(self, reflect_percent: float = 0.15) -> None:
+        if not (0.0 < reflect_percent <= 1.0):
+            raise ValueError("Tỉ lệ phản sát thương phải trong khoảng (0, 1].")
+        super().__init__(
+            name="Phản sát thương",
+            description=(
+                f"Phản lại {reflect_percent * 100:g}% sát thương trực tiếp cho kẻ tấn công."
+            ),
+        )
+        self._reflect_percent = reflect_percent
+
+    def modify_incoming_damage(
+        self, owner: Entity, attacker: Entity, damage: int
+    ) -> tuple[int, str]:
+        if damage <= 0:
+            return (damage, "")
+        reflected = max(1, round(damage * self._reflect_percent))
+        actual = attacker.take_damage(reflected)
+        return (damage, f"{owner.name} phản {actual} sát thương lại cho {attacker.name}!")
+
+
+class StealthAbility(Ability):
+    """Khả năng tàng hình giúp giảm xác suất bị quái vật chọn làm mục tiêu."""
+
+    def __init__(self, weight: float = 0.4) -> None:
+        if not (0.0 < weight <= 1.0):
+            raise ValueError("Hệ số mục tiêu phải trong khoảng (0, 1].")
+        super().__init__(
+            name="Tàng hình",
+            description="Giảm khả năng bị quái vật chọn làm mục tiêu tấn công.",
+        )
+        self._weight = weight
+
+    def target_weight(self) -> float:
+        return self._weight
